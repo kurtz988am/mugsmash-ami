@@ -1,0 +1,37 @@
+# Milestone 2 patch table for the arcade program image (maincpu region, 512 KB at $000000).
+# Applied by tools/build/m2.py. It is M1's list (tools/build/m1_patches.tsv) unchanged: the M2
+# baseline adds no game patch (m2-design.md 2, 12; decision 13.1-G puts the upload and
+# metasprite hooks in M7, the upload hook possibly late in M2). An adopted M2 hook is added here,
+# never to m1_patches.tsv. Only addresses and OUR replacement values are listed; the original
+# bytes are never stored (the ROM SHA1 check in tools/roms.py pins them). Sites come from the
+# Phase 0 code map (docs/analysis/code-map.md section 5.1).
+#
+# kind      site    offset  size  value     note
+#   kind sprbuf: 4-byte sprite-RAM address constant; value = new address in the chip buffer
+#                ($1D0000-$1D3FFF). Checked: the old operand is the same offset in the arcade
+#                sprite RAM ($200000-$203FFF).
+#   kind sr:     2-byte SR immediate; value = new SR. Checked: only the interrupt mask differs.
+#   kind hook:   6-byte instruction replaced by `jsr abs.L value` (a HAL routine that performs
+#                the original operation). Checked: the old instruction is the documented
+#                "move.w #1,$17AC(a5)" of the main loop.
+#   kind mark:   6-byte instruction of a routine that writes sprite RAM, replaced by `jsr abs.L
+#                value`; value = a slot of the HAL's mark vector (MAP_MARK_VEC + 6 n, hal.s). The
+#                slot's hook performs the instruction, with the sprite RAM address in the chip
+#                buffer, and notes what the routine writes (performance item 2 step 4; spr_snap
+#                then parses only that). Checked: the value is a slot, the instruction at the site
+#                is the one the slot's hook performs, every slot is used (m2.py apply_marks). A
+#                site of this kind has no sprbuf line: the hook holds the address.
+sprbuf	0001dc	2	4	1d0000	A1 sprite RAM base
+sprbuf	00279c	2	4	1d1fff	A1 sprite RAM end of first half
+mark	0027a2	0	6	100838	M6 sprite RAM fill, first half: everything marked
+sprbuf	0028a6	2	4	1d0000	A1
+mark	0040e8	0	6	100814	M0 clear routine: the cleared blocks
+sprbuf	004182	2	4	1d0000	A1 text writer
+mark	0041e6	0	6	100826	M3 text writer, after each entry: its block
+mark	0043fc	0	6	10082c	M4 fixed-slot metasprites: everything marked
+mark	0044c2	0	6	10081a	M1 fixed-slot metasprites: the written blocks
+mark	00460a	0	6	100820	M2 vblank sprite-list upload: the entries it touches
+mark	0058d4	0	6	100832	M5 (never executed in Phase 0 runs): everything marked
+mark	005982	0	6	100832	M5 (never executed in Phase 0 runs): everything marked
+sr	000186	2	2	2000	A2 main-loop interrupt mask: IPL 0 instead of 4
+hook	001a02	0	6	10080c	H1 main-loop end -> hal_tick_end (LOADADDR+12)

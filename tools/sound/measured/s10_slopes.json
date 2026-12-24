@@ -1,0 +1,8 @@
+{
+ "_": "song 10 L1: the arcade's release slopes in dB/s per octave of instr 54 (MEASURED by build/m7/opt/m35/s10port.py's fit on MAME's YM log render build/m5/wav/m10b/10_arcade_L1.wav; figures only)",
+ "slopes_db_s": {
+  "5": 23.384624756652542,
+  "6": 44.43691244267261,
+  "7": 25.0
+ }
+}

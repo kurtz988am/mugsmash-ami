@@ -1,0 +1,63 @@
+# Original ROM images: never commit (the build requires the user's own copies)
+/arc/
+*.[bB][iI][nN]
+*.[zZ][iI][pP]
+*.7[zZ]
+*.[rR][oO][mM]
+# Amiga Kickstart images and keys (copyrighted; supplied by the user, never copied in)
+*.key
+kick*.A500
+kick*.A1200
+# Everything derived from the ROMs is a build output
+/build/
+/rec/
+*.adf
+*.adz
+*.dms
+*.ipf
+*.hdf
+*.inp
+# Captures, dumps and save states written outside build/ hold game content
+*.wav
+*.avi
+*.mng
+*.chip
+*.sta
+*.uss
+/*.png
+# Local tooling
+/tools/.venv/
+/tools/bin/
+/tools/src-ext/
+.DS_Store
+__pycache__/
+# MAME folders created when MAME runs from the repo root (tools/mame/run.py avoids this)
+/cfg/
+/snap/
+/diff/
+/nvram/
+/sta/
+/hi/
+/hiscore/
+/ini/
+/mame.ini
+/ui.ini
+/plugin.ini
+/tools/local.*
+# Python environments and caches
+.venv/
+venv/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+# Editors and AI-assistant local files
+.vscode/
+.idea/
+*.swp
+*~
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+# The author's private notes: never published (decision 143, session 39: e.g. the ROMs' provenance study)
+/private/

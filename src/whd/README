@@ -1,0 +1,64 @@
+Short:    Hard-drive install of Mug Smashers (the Amiga AGA port) for WHDLoad
+Type:     game/patch
+Requires: WHDLoad 17, AGA, 68020, 2 MB ChipMem, 2 MB OtherMem (+3 MB for PRELOAD)
+
+ This install comes with no warranty of any kind: you use it at your own risk.
+ It does not change the game disks; it only reads them.
+
+ This install applies to "Mug Smashers AGA" version 0.9.2 (beta), the Amiga AGA
+ port of the arcade game, on its three game disks MUG1, MUG2 and MUG3.
+
+ This install requires WHDLoad version 17 or higher to be in the path (it was
+ tested with 18.6). WHDLoad is not part of this package: it can be found in
+ the WHDLoad package (https://www.whdload.de/).
+
+ You need an AGA Amiga (A1200 or A4000) with a 68020 or better, 2 MB ChipMem
+ and 2 MB OtherMem (fast RAM): the game takes 968 KB of fast RAM in one block,
+ so under WHDLoad 1 MB of fast RAM is not enough. The installed game takes
+ about 3 MB on the hard drive.
+
+ You can quit the game with WHDLoad's QuitKey: the slave's default is F10, and
+ the key can be changed with the tooltype "QuitKey=".
+
+ Installing: double-click the Install icon. It shows this ReadMe, checks that
+ WHDLoad is there, asks for the drawer the game goes into (a drawer
+ "MugSmashers" is made there) and then for the game disks MUG1, MUG2 and MUG3,
+ in any drive. After the copies it converts the game's files once for the hard
+ drive (MugConv): about 2 minutes on a 68020, about 40 seconds on a 68060.
+ Under WHDLoad a load then only copies. If the install stops, run it again.
+ From a Shell: CD to the install drawer, then "Execute Install TO <drawer>".
+
+ The tooltypes of the game's icon:
+ - PRELOAD: the game's files are read into memory when it starts, so there
+   are fewer pauses when a stage loads. All of them need about 3 MB more
+   fast RAM (5 MB in all); with less, only part of them is preloaded. A
+   file that is not preloaded (PRELOAD off, or little room with only 2 MB
+   of fast RAM) is read from the hard drive when it is needed: WHDLoad
+   switches to the system for each read, so the picture goes black for a
+   moment at each one.
+ - CUSTOM1=1 (remove the brackets to use it): on a 68040 or 68060 the chip
+   RAM is cached write-through, so the game's code in chip RAM runs from the
+   cache. Faster; off by default (uncached is the safe setting).
+
+ If you have problems with this install, please get the newest version of
+ the package first. When you report a problem, say which Amiga you have
+ (CPU, chip and fast RAM, Kickstart and WHDLoad versions).
+
+ For the full WHDLoad package, other installs and updates refer to:
+	https://www.whdload.de/
+ or	aminet:dev/misc/whdload#?
+
+ Features:
+ - installs from the three game disks (any drive)
+ - the game's files converted once at install time: fast loads
+ - quit to Workbench with WHDLoad's QuitKey
+ - colour icons (OS 3.5) with classic 4-colour images for older systems
+ - a loading picture while the game starts
+ - the game's icon: the title logo on a brick wall (the logo alone when
+   selected)
+
+ History:
+ - 2026-12: version 0.9.1 (beta), the first install
+ - 2026-12: version 0.9.2 (beta): the game's icon built the same on every
+   machine (its colours picked a little differently), the install also as a
+   plain LhA archive

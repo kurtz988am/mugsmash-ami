@@ -1,0 +1,11 @@
+{
+ "name": "m1_stage1",
+ "description": "Free Play; 1 Player Start on the start screen (there is no separate character selection: player 1 plays the left character); map and wipe; stage 1 walk-in; then 60 s (3,600 vbl) of walking right with Button 1 (attack) tapped 2 of every 6 vbl, which scrolls stage 1 by about 790 px.",
+ "dips": "freeplay",
+ "end": 4400,
+ "events": [
+  {"from": 120, "to": 126, "hold": ["1 Player Start"], "note": "the start screen is up from vbl 10 (dump); its prompt blinks"},
+  {"from": 760, "to": 4360, "hold": ["P1 Right"], "note": "the scripted map, wipe and walk-in end at vbl 626; from then on the player is controllable"},
+  {"from": 760, "to": 762, "every": 6, "until": 4360, "hold": ["P1 Button 1"]}
+ ]
+}

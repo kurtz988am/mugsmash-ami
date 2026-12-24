@@ -1,0 +1,21 @@
+#!/bin/sh
+# romguard pre-commit hook: keep ROM-derived content out of the repository (see tools/romguard.py).
+# Install with tools/hooks/install.sh, which also makes the hooks work on branches and
+# old commits that have no tools/hooks/ folder.
+root=$(git rev-parse --show-toplevel) || exit 1
+here=$(cd "$(dirname "$0")" && pwd)
+lib="$here/../lib"
+if [ -f "$root/tools/romguard.py" ]; then
+    guard="$root/tools/romguard.py"
+elif [ -f "$lib/romguard.py" ]; then
+    guard="$lib/romguard.py"
+else
+    echo "romguard: not found (run tools/hooks/install.sh); refusing to continue." >&2
+    exit 1
+fi
+py="$root/tools/.venv/bin/python"
+[ -x "$py" ] || py="$here/../python"
+[ -x "$py" ] || py=python3
+[ -d "$lib" ] && export ROMGUARD_LIB="$lib"
+export ROMGUARD_ROOT="$root"
+exec "$py" "$guard" --staged

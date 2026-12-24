@@ -1,0 +1,7 @@
+{
+ "name": "m1_demo",
+ "description": "Power-on with no input and all MAME default DIPs (1 coin 1 credit), so the attract sequence runs: high-score table, title, story and character screens, the how-to-play demo, and the start of the second cycle with a different background. One cycle is about 5,400 vbl.",
+ "dips": "default",
+ "end": 6000,
+ "events": []
+}

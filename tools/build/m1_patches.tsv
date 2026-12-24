@@ -1,0 +1,26 @@
+# Milestone 1 patch table for the arcade program image (maincpu region, 512 KB at $000000).
+# Applied by tools/build/m1.py to a copy under build/m1/. Only addresses and OUR replacement
+# values are listed; the original bytes are never stored (the ROM SHA1 check in tools/roms.py
+# pins them). Sites come from the Phase 0 code map (docs/analysis/code-map.md section 5.1).
+#
+# kind      site    offset  size  value     note
+#   kind sprbuf: 4-byte sprite-RAM address constant; value = new address in the chip buffer
+#                ($1D0000-$1D3FFF). Checked: the old operand is the same offset in the arcade
+#                sprite RAM ($200000-$203FFF).
+#   kind sr:     2-byte SR immediate; value = new SR. Checked: only the interrupt mask differs.
+#   kind hook:   6-byte instruction replaced by `jsr abs.L value` (a HAL routine that performs
+#                the original operation). Checked: the old instruction is the documented
+#                "move.w #1,$17AC(a5)" of the main loop.
+sprbuf	0001dc	2	4	1d0000	A1 sprite RAM base
+sprbuf	00279c	2	4	1d1fff	A1 sprite RAM end of first half
+sprbuf	0027a2	2	4	1d0000	A1
+sprbuf	0028a6	2	4	1d0000	A1
+sprbuf	0040e8	2	4	1d0000	A1 clear-all
+sprbuf	004182	2	4	1d0000	A1 text writer
+sprbuf	0043fc	2	4	1d0000	A1 fixed-slot metasprites
+sprbuf	0044c2	2	4	1d0000	A1 fixed-slot metasprites
+sprbuf	00460a	2	4	1d0000	A1 vblank sprite-list upload
+sprbuf	0058d4	2	4	1d0000	A1 (never executed in Phase 0 runs)
+sprbuf	005982	2	4	1d0000	A1 (never executed in Phase 0 runs)
+sr	000186	2	2	2000	A2 main-loop interrupt mask: IPL 0 instead of 4
+hook	001a02	0	6	10080c	H1 main-loop end -> hal_tick_end (LOADADDR+12)

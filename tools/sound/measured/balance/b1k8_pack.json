@@ -1,0 +1,42 @@
+{
+ "phrases": 58,
+ "phrase_mame_minus_render_db": {
+  "median": 2.89,
+  "p10": 2.43,
+  "p90": 3.0
+ },
+ "songs": {
+  "17": {
+   "music_mame_db": -18.31,
+   "music_render_db": -14.07,
+   "music_gain": 3.0476,
+   "delta_db": 7.13,
+   "fx_vol": 145.4,
+   "music_trim_db": -7.13
+  },
+  "0d": {
+   "music_mame_db": -22.32,
+   "music_render_db": -23.33,
+   "music_gain": 1.0,
+   "delta_db": 1.88,
+   "fx_vol": 79.4,
+   "music_trim_db": -1.88
+  },
+  "10": {
+   "music_mame_db": -20.14,
+   "music_render_db": -19.42,
+   "music_gain": 3.13,
+   "delta_db": 3.62,
+   "fx_vol": 97.1,
+   "music_trim_db": -3.62
+  },
+  "16": {
+   "music_mame_db": -22.39,
+   "music_render_db": -18.32,
+   "music_gain": 1.9815,
+   "delta_db": 6.96,
+   "fx_vol": 142.6,
+   "music_trim_db": -6.96
+  }
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "name": "m2_attract_pics",
+ "description": "Power-on with no input and all MAME default DIPs (1 coin 1 credit), as m1_demo, up to the second attract cycle: street and high-score screens, the title, the story and the character profiles (full-screen sprite pictures, entries 0-259), the diamond wipes (entries 350-533, palette 15, up to 184 pieces on screen), the how-to-play demo and its fight. Dense MAME dump windows (ref_dumps) give every checked Amiga frame the states Vref and Vref + 1 of R(Vref) (docs/m2-reference.md).",
+ "dips": "default",
+ "end": 5600,
+ "events": [],
+ "ref_dumps": "0,1,2,3,10,30,60,96-105,296-305,546-555,896-905,1296-1305,1596-1605,1896-1905,2010-2064,2096-2105,2996-3005,4196-4205,5122-5192,5462-5515,5591-5600",
+ "amiga_dumps": "0,1,2,3,10,30,60,98-105,298-305,548-555,898-905,1298-1305,1598-1605,1898-1905,2012-2064,2098-2105,2998-3005,4198-4205,5124-5192,5464-5515,5593-5600",
+ "labels": [
+  {"label": "boot", "from": 0, "to": 90},
+  {"label": "street (insert coin)", "from": 90, "to": 200},
+  {"label": "high scores", "from": 200, "to": 450},
+  {"label": "title picture", "from": 450, "to": 700},
+  {"label": "story", "from": 700, "to": 1100},
+  {"label": "profile pictures", "from": 1100, "to": 2010},
+  {"label": "wipe", "from": 2010, "to": 2065},
+  {"label": "demo", "from": 2065, "to": 5120},
+  {"label": "wipe", "from": 5120, "to": 5195},
+  {"label": "second cycle", "from": 5195, "to": 5460},
+  {"label": "wipe", "from": 5460, "to": 5520},
+  {"label": "second cycle", "from": 5520, "to": 5601}
+ ]
+}

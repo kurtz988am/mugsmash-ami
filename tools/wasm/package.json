@@ -1,0 +1,9 @@
+{
+  "name": "mugsmash-wasm-tools",
+  "private": true,
+  "description": "The compiler for the WebAssembly builds of Shrinkler, ZX0 and ymrender (tools/setup.sh wasm; deferred 293)",
+  "license": "GPL-3.0-or-later",
+  "dependencies": {
+    "@yowasp/clang": "22.0.0-git20695-13"
+  }
+}

@@ -1,0 +1,7 @@
+{
+ "name": "m1_attract",
+ "description": "Power-on with no input; MAME default DIPs except Coinage = Free Play. With Free Play the game boots straight to its 1P/2P start screen and waits there (no attract demo).",
+ "dips": "freeplay",
+ "end": 1800,
+ "events": []
+}

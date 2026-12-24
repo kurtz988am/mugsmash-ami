@@ -1,0 +1,20 @@
+Figures measured once and kept, so that a build from a fresh clone needs no MAME (decision 144, deferred 291).
+They hold numbers only (loudness, energy shares, line indices, levels): no ROM content. tools/prepare.sh copies
+ident/, linebal/ and played.json into build/m5/; the others are read where they are (tools/sound/units.json "trims",
+tools/assets/oki.py --used, tools/sound/s10port.py).
+
+- balance/: the music trims (tools/sound/sndlay.py; later files win): tools/sound/balance.py --json reports, the
+  loudness of a song as MAME played it against the port's render of it. Measured in M5 (build/perf/m5b/b1k8, b1k10,
+  b1k11: balance.py --songs S --level pack --rates 11025p,8500 over MAME's recordings of the songs).
+- ident/<cmd>.json: tools/sound/ident.py --all --write, each song's lead, bass and percussion lines with the
+  features they were chosen by (the author's choices on top: tools/sound/mix_author.json, tools/sound/roles.py).
+- linebal/<cmd>.json: tools/sound/linebal.py measure, each line's energy against the arcade's (the YM2151 rendered
+  by ymfm, build/m5/bin/ymrender): the line levels' dB.
+Re-measuring needs MAME's recordings and may not give equal figures: the port is built and checked with these.
+- played.json: build/m5/instr/played.json, the volume and expression each instrument is played at per octave in the
+  songs (M5 b1m1's played.py over the songs' events, 2026-12-05): instr.py make --played renders the instruments at
+  those levels. Kept as made: it is keyed by the instrument numbers of that day, and a fresh one changes two samples.
+- oki_used.json: build/sound/oki_used.json, the 23 OKI phrase ids the game plays (tools/analysis/sound_inventory.py
+  over MAME's runs): tools/assets/oki.py --used.
+- s10_slopes.json: song 10's lead release, dB/s per octave of its instrument, fitted on MAME's YM2151 log of the song
+  (session 35, decision 109): tools/sound/s10port.py.

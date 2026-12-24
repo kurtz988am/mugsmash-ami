@@ -1,0 +1,5 @@
+# Exceptions for tools/romguard.py, one per line:
+#   CHECK  GLOB  [LINE]   # reason
+# CHECK: path | binary | size | gitlink | match | listing
+# Keep every entry justified; game graphics, sound, code and text are never allowed.
+binary  art/loading.png  3cbf0070474135be9d8b100110bd24f93b957120  # session 35: our own loading picture (320x256, 64 colours), painted with Layer from the author's notes (art/README.md), not ROM data; tools/build/lpic.py packs it into MUG.PIC

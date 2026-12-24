@@ -1,0 +1,18 @@
+{
+ "phrases": 58,
+ "phrase_mame_minus_render_db": {
+  "median": 2.89,
+  "p10": 2.43,
+  "p90": 3.0
+ },
+ "songs": {
+  "04": {
+   "music_mame_db": -17.55,
+   "music_render_db": -14.24,
+   "music_gain": 5.6298,
+   "delta_db": 6.19,
+   "fx_vol": 130.6,
+   "music_trim_db": -6.19
+  }
+ }
+}

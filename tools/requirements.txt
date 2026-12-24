@@ -1,0 +1,4 @@
+# Python packages for the tools (install into tools/.venv, see docs/toolchain.md)
+numpy==2.5.5
+Pillow==13.0.0
+capstone==5.0.7

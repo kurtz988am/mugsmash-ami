@@ -1,0 +1,3 @@
+# romguard (check "sound"): synthetic sound fixtures that may be committed.
+# One plain SHA-1 (shasum FILE) per line, then '# what synthetic tone, made by which tool'.
+# Only generated tones belong here: nothing resampled, rendered or built from a ROM.
