@@ -344,7 +344,7 @@ R3G_EVERY	= 1
 PM_G5		= PM_CODE	; 24 b in the fast page after the head (PM_CODE's room: unused, R3C_FAST runs the routines in place)
 PM_G5N		= PM_G5		; l SN_INDEX + 1 of the last snapshot through al_r3g (a held result needs the very next one)
 PM_G5S		= PM_G5+4	; 2 l its on-screen slot set (bit s = slot s; 0: none, al_r3i)
-PM_G5W		= PM_G5+12	; 2 l its windows: SN_BGX, SN_BGY, SN_FGX, SN_FGY (the FG / BG masks' scroll)
+PM_G5W		= PM_G5+12	; 2 l its windows: BG x, y, FG x, y (the FG / BG masks' scroll: AL_WIN; AL_XWOFF: the snapshot's)
 PM_G5C		= PM_G5+20	; w renders left with the held result (R3G_K - 1 after a full rule)
 PM_G5F		= PM_G5+22	; b $FF: this snapshot holds the result, 0: works it out
 PM_G5M		= PM_G5+23	; b $FF: it holds the FG / BG masks too (both windows stand), 0: works them out
@@ -1387,6 +1387,17 @@ r_yield:
 	rts
 
 	ifne	M3_ALLOC
+; deferred 265: the allocator's windows. ALW <op>,<the snapshot's operand>,<AL_WIN's operand>,<destination>: the X (or
+; x.w y.w) of a layer's counted window = AL_WIN, the columns pf_prepare will show (pf.s pf_xwin, called first in r_alloc);
+; --define AL_XWOFF: the snapshot's own scroll (the old code: with the layers' X offset off the cell grid, or the BG
+; moving alone under the FG, the shown window's edge column was not counted and its palettes fell back to their home banks)
+ALW	macro
+	ifnd	AL_XWOFF
+	\1	\3,\4
+	else
+	\1	\2,\4
+	endc
+	endm
 ; r_alloc (M3 S1, design 1.2; rule spec build/perf/i4s3/m3s1c_note.md section 1): the P1 bank allocator,
 ; global, once per snapshot, between spr_snap and pf_snap. a0 = r_snap (piece list final), a3 = its
 ; record. FG/BG uses read live VRAM: r_render runs from its entry to pf_snap's copy at SR >= $2300 (its
@@ -1402,14 +1413,17 @@ r_alloc:
 	endc
 	lea	MAP_TINDEX+AL_BASE,a1
 	move.l	RL_TAG(a3),AL_TAG(a1)	; the snapshot's tag (for the proof: m3s1i/p4count.py)
+	ifnd	AL_XWOFF
+	bsr	pf_xwin	; deferred 265: AL_WIN = this snapshot's windows as pf_prepare will show them (trashes d0-d4/a2/a5)
+	endc
 	lea	MAP_ARC_FGVRAM,a2	; fix 1 (m3s1o2): presence pass (al_pres). FG, BG, SPR as in the last snapshot,
-	move.w	SN_FGX(a0),d3	; which had <= 16 on screen (AL_LP2B): a fixed point (rule 5 frees nobody: every
+	ALW	move.w,SN_FGX(a0),AL_WIN+4(a1),d3	; which had <= 16 on screen (AL_LP2B): a fixed point (rule 5 frees nobody: every
 	move.w	SN_FGY(a0),d4	; holder is on screen; no newcomer: every on-screen slot holds a bank), so its table
 	bsr	al_pres	; and record stand: copy them. Else the full path (exact uses)
 	swap	d2
 	move.l	d2,a3	; FG (high word)
 	lea	MAP_ARC_BGVRAM,a2
-	move.w	SN_BGX(a0),d3
+	ALW	move.w,SN_BGX(a0),AL_WIN(a1),d3
 	move.w	SN_BGY(a0),d4
 	bsr	al_pres
 	move.l	a3,d7
@@ -1474,12 +1488,12 @@ r_alloc:
 	dbf	d1,.s1
 .s9:	lea	MAP_ARC_FGVRAM,a2	; FG, BG: the window's cells (FG: every cell, see m3s1i_note part 3)
 	lea	AL_USES+2*16*PAL_FG(a1),a3
-	move.w	SN_FGX(a0),d3
+	ALW	move.w,SN_FGX(a0),AL_WIN+4(a1),d3
 	move.w	SN_FGY(a0),d4
 	bsr	al_layer
 	lea	MAP_ARC_BGVRAM,a2
 	lea	AL_USES+2*16*PAL_BG(a1),a3
-	move.w	SN_BGX(a0),d3
+	ALW	move.w,SN_BGX(a0),AL_WIN(a1),d3
 	move.w	SN_BGY(a0),d4
 	bsr	al_layer
 	move.l	SN_INDEX(a0),d7		; n (the LRU clock)
@@ -2505,10 +2519,10 @@ al_r3g:	movem.l	d6-d7/a0-a1,-(sp)
 	subq.w	#1,PM_G5C-PM_G5(a2)
 	bcs.s	.vf
 	st	PM_G5F-PM_G5(a2)
-	move.l	SN_BGX(a0),d3	; the FG / BG masks held too when both windows stand (the same cells; a
+	ALW	move.l,SN_BGX(a0),MAP_TINDEX+AL_BASE+AL_WIN,d3	; the FG / BG masks held too when both windows stand (the same cells; a
 	cmp.l	PM_G5W-PM_G5(a2),d3	; tilemap write inside them waits for the next full rule: R3G_K)
 	bne.s	.vs
-	move.l	SN_FGX(a0),d3
+	ALW	move.l,SN_FGX(a0),MAP_TINDEX+AL_BASE+AL_WIN+4,d3
 	cmp.l	PM_G5W+4-PM_G5(a2),d3
 	bne.s	.vs
 	st	PM_G5M-PM_G5(a2)
@@ -2518,8 +2532,8 @@ al_r3g:	movem.l	d6-d7/a0-a1,-(sp)
 	addq.l	#1,(a2)+
 	move.l	d0,(a2)+
 	move.l	d1,(a2)+
-	move.l	SN_BGX(a0),(a2)+
-	move.l	SN_FGX(a0),(a2)
+	ALW	move.l,SN_BGX(a0),MAP_TINDEX+AL_BASE+AL_WIN,(a2)+
+	ALW	move.l,SN_FGX(a0),MAP_TINDEX+AL_BASE+AL_WIN+4,(a2)
 	ifd	R3G_MHOLD		; lv5 measuring only: the masks held too (al_r3j then works on the last ones)
 	tst.b	PM+PM_G5F
 	bne	.vg
@@ -2586,10 +2600,10 @@ al_r3g:	movem.l	d6-d7/a0-a1,-(sp)
 	add.l	d0,a1
 .t1:	move.w	d1,PM+PM_LIM
 	move.l	SD_TILE_PAGES(a2),a0
-	move.l	SN_BGX(a5),-(sp)	; BG x.w, y.w (al_cmk trashes a5)
+	ALW	move.l,SN_BGX(a5),MAP_TINDEX+AL_BASE+AL_WIN,-(sp)	; BG x.w, y.w (al_cmk trashes a5)
 	lea	MAP_ARC_FGVRAM,a2
 	lea	PM+PM_MASK+2*16*PAL_FG,a3
-	move.w	SN_FGX(a5),d3
+	ALW	move.w,SN_FGX(a5),MAP_TINDEX+AL_BASE+AL_WIN+4,d3
 	move.w	SN_FGY(a5),d4
 	bsr	al_cmk
 	move.l	(sp)+,d4

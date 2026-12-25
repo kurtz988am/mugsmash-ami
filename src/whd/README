@@ -5,7 +5,7 @@ Requires: WHDLoad 17, AGA, 68020, 2 MB ChipMem, 2 MB OtherMem (+3 MB for PRELOAD
  This install comes with no warranty of any kind: you use it at your own risk.
  It does not change the game disks; it only reads them.
 
- This install applies to "Mug Smashers AGA" version 0.9.2 (beta), the Amiga AGA
+ This install applies to "Mug Smashers AGA" version 0.9.3 (beta), the Amiga AGA
  port of the arcade game, on its three game disks MUG1, MUG2 and MUG3.
 
  This install requires WHDLoad version 17 or higher to be in the path (it was
@@ -62,3 +62,6 @@ Requires: WHDLoad 17, AGA, 68020, 2 MB ChipMem, 2 MB OtherMem (+3 MB for PRELOAD
  - 2026-12: version 0.9.2 (beta): the game's icon built the same on every
    machine (its colours picked a little differently), the install also as a
    plain LhA archive
+ - 2026-12: version 0.9.3 (beta): the colours of the scrolling layers' edge
+   columns chosen as they are shown (on stage 4 a column at the screen's edge
+   could rarely show another palette's colours)

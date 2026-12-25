@@ -43,7 +43,7 @@ expmem:	dc.l	EXPMEM_D		; ws_ExpMem (WHDLoad writes the address here)
 	dc.w	config-base		; ws_config
 name:	dc.b	'Mug Smashers AGA',0
 copy:	dc.b	'2026',0
-info:	dc.b	'Version 0.9.2 (beta)',10,'Installed from the three game disks',10,'Quit: WHDLoad''s QuitKey (default F10)',0
+info:	dc.b	'Version 0.9.3 (beta)',10,'Installed from the three game disks',10,'Quit: WHDLoad''s QuitKey (default F10)',0
 config:	dc.b	'C1:B:68040/68060 chip RAM cached write-through',0
 dir:	dc.b	'data',0
 prg:	dc.b	'MUGW.PRG',0

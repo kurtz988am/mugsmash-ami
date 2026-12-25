@@ -2100,8 +2100,75 @@ Unattended, lead alone (the queue of 2026-12-18; hw25 all ok).
   headless Chrome: Ready 31 s, the build 645 s, then Ready 4.5 s and 51 s; Playwright's Firefox (offline after each
   Ready): Ready 49 s, the build 879 s, then Ready 3.0 s and 36 s. Every output identical to the recipe's (README.md's
   SHA-1s) on every visit, the two links shown, no request but to the site and none after a Ready.
-- **Next**: the author's steps (build/m7/opt/m48/publish46.md): the commits; the public repository's catch-up commit
-  (its tree = this commit's: 0.9.2's + 10 files, no personal path or address in their added lines; no tag: the disks
-  are 0.9.2's); the site rebuilt from that commit and compared with the proved one; the site's repository (the site,
-  an empty .nojekyll, README.md naming both commits); Pages; then the live check (test_browser --url, Chrome and
-  Firefox).
+- **Published** (2026-12-25, the author's steps in build/m7/opt/m48/publish46.md): the public repository's catch-up
+  commit 89fced64 (its tree = the private fa92310's: 0.9.2's + 10 files, no personal path or address in their added
+  lines; no tag: the disks are 0.9.2's); the site rebuilt from fa92310 byte-identical to the proved one (no personal
+  path, name or address in its 74 files or their archives' members); kurtz988am/mugsmash-ami-builder 9a24022 (the
+  site, its .nojekyll, README.md naming both commits) on GitHub Pages: https://kurtz988am.github.io/mugsmash-ami-builder/.
+- **The live check**: the published copy checked by test_browser --url (rom-disk-builder 69a5d3f): the 74 files of the folder identical to the ones Pages serves, then two visits a browser: headless Chrome 159: Ready
+  26.7 s, the build 583 s, then Ready 6.6 s and 36 s; Playwright's Firefox 162 (offline after each Ready): Ready
+  41.1 s, the build 1,158 s (the machine loaded by other work), then Ready 7.2 s and 53 s. Every output identical to
+  the recipe's on every visit, the two links shown, no request but to the site and none after a Ready; Pages
+  compresses: 34.7 MiB fetched before the first Ready (92.6 MiB from the local server). The author's own visit in
+  Firefox worked. Deferred 293 DONE.
+
+### 1.60 Session 47: decision 157; 262 then 265 (2026-12-25; MEASURED unless EST.)
+
+- **Decision 157** (the author, 2026-12-25, after session 46): the A500 version stays parked although decision 132's
+  terms are met (the repository is public, 0.9.2 released: decision 156): first the feedback on the AGA version. Its
+  sprite / tile engine may come from another A500 brawler developed together later.
+- **Decision 158** (the author, session 47): 262 (room in the g set) then 265 (the palette allocator's window), EST.
+  9-16M; 265's fix now (decision 136 had left it open with no fix).
+- **262 built** (src/hal/gfx.s, GFX_MISSLOG builds only): the miss log's 6-byte entries (GFX_MLN 60: 360 bytes) leave
+  the resident part for the game work RAM's tail at MAP_WRAM+$9C00 ($1C9C00-$1C9D67), right after blit.s's bq_queue
+  (BQ_QBYTES 7,168; deferred 276 (a) has the MAME watches that free the tail) and inside m1_lockstep.py's BQ_WINDOW.
+  The count and the last call's words stay resident; gfx_mle (a long, relocated with the WRAM class) holds the
+  entries' address for the harness (build/m7/opt/m49/lead/lp9.py: lp8.py with that reader). Two assembly checks:
+  the entries must not overlap bq_queue nor pass the window. The sets (mkset17's recipe; build/m7/opt/m49/s0 before,
+  s1 after): p, t and c byte-identical (md5); g's resident room 56 -> 408 bytes (56 today: the HAL grew 72 bytes
+  after session 37's 128). Proof: run 26's g game job (lp8.py prod, a1200f1, three disks, 105,090 frames, 1,049 misses) on both g sets: the log full (60 entries) in both, the new one's entries at $22DC00 (the fast profile's relocated work RAM) and equal to the resident log's, entry for entry (build/m7/opt/m49/r0).
+- **265 built** (src/hal/m2api.i, pf.s, r_main.s; session 38's drafted patch build/m7/opt/m39/v265, first assembled
+  here, build/m7/opt/m49/v265full.diff): r_alloc counts each layer's columns as pf_prepare will show them. pf_xwin,
+  called first in r_alloc, writes AL_WIN (AL_SIZE 500 -> 508) from a dry run of pf_prepare's own PF_XFG mode step
+  (the local routines .xgm and .xrn; the step's counts put back); r_alloc's four window reads and al_r3g's three read
+  AL_WIN. --define AL_XWOFF builds the old window byte-identically (all four sets' md5 equal to s1's); --define
+  AL_XWP is the measuring probe (8 words at chip $17F1EC). Resident cost 132 bytes (EST. was 110-120): free p 556 ->
+  424, t 468 -> 336, c 632 -> 500, g 408 -> 276.
+- **The probe** (a1200f1, 1P bot games on stage 4's two areas, the same source with and without AL_XWOFF;
+  build/m7/opt/m49/{b1,a1}_s{7,8}_a1200f1): the old window left shown columns uncounted on the pier ($40, 5,060
+  renders: BG 81, FG 2, layer-renders differing 848) and the deck ($41, 4,265: BG 616, FG 1, differing 721); the new
+  one none (pier 8,719 renders, deck 2,897: every count 0). Speed: the bot games do not repeat between builds, so no
+  exact figure: the front end per render (RL_FECCK) on the pier 69,626 -> 69,995 CCK mean at the same load (125.7 /
+  126.0 pieces); matched by piece count +2.6 % (pier) and +2.9 % (deck), the bins spread -12 % .. +19 % (EST.: at
+  most about 1 % of the render rate). The stage-1 replays (m2phases, the bench) never leave the cell grid.
+- pftest PASS; m2test core PASS (no frame pixel-checked: no_shadow, as before). Long check m49c1: every step rc 0, the working tree unchanged, accept fast and chip 205 of 205 dumps equal and 165 of 165 MAME-exact with the planted-fault margins as m44c1's, s11acc as m44c1 (15 ok / 7 fail lines), m2map --check ok, playable free bytes chip 20,944 / fast 19,656 (m44c1 21,016 / 19,728), the bench 16.54 / 16.58 / 9.43 / 9.40 r/s (m44c1 16.69 / 16.61 / 9.42 / 9.43), the scenario / bench SHA-1s differ (pf.s and r_main.s changed: expected).
+- Not measured: 2P, faster CPUs (the 4 px step gives other shifts), the deck on real hardware.
+
+### 1.61 Session 47 continued: 265 on the 68060, 2P not probed; 0.9.3 (decision 159) (2026-12-25; MEASURED unless EST.)
+
+- **Decision 159** (the author, session 47, after 265): its probe on the 68060 and in 2P, then the release 0.9.3
+  (beta), 0.9.2 with 265's fix, in this session (a go of up to 12M more).
+- **The probe on the 68060** (a1200_060, 1P bot games on stage 4, 1.60's sets with and without AL_XWOFF;
+  build/m7/opt/m49/{c0,c1}_s{7,8}_a1200_060): the old window left shown columns uncounted on the pier ($40, 12,914
+  renders: BG 303, FG 7, layer-renders differing 872) and the deck ($41, 4,182: BG 145, FG 2, differing 451); the new
+  one none (pier 8,927 renders, deck 1,575 + 3,647: every count 0). No palette seen only in an uncounted column in
+  either build (session 38: 1 render of 179,774).
+- **2P not probed**: the in-game P2 bot (CEIL_BOT) needs the CEIL measuring build, whose CEILING page (MS_BLK) the
+  stage sets do not hold: the assembly stops (hal.s's CEIL sums: illegal relocation). A P2 driven by the harness
+  (lpb.py bots P1 only): EST. 2-3M, not built. EST.: 2P moves the camera otherwise; the window's rule is the same.
+- **0.9.3 (beta)**: the version in NOTICE, README.md, src/whd/mug.s and src/whd/README (its history line: the colours
+  of the scrolling layers' edge columns chosen as they are shown). tools/build/release.sh build/m7/opt/m49/rel from
+  the working tree (14 s: the kept work): d1 b77c5f7d (MUG.PRG 184,784 -> 184,916 bytes, the files after it one
+  block on), d2 c9cdbb1a (one byte: its NOTICE copy's version), d3 d26d5dd5 (0.9.2's), inst.adf 7da5678e, inst.lha
+  7171d14c; README.md's five SHA-1s these. The long check m49c1 ran on 265's tree before the version texts.
+- **The site for 0.9.3** (tools/web/site.py site from the working tree, build/m7/opt/m49/site, 74 files; rom-disk-
+  builder da7ed7a; 5 workers, a machine loaded by other work): Node 899 s with 0.9.2's kept work given (not taken:
+  the key holds the site's manifest, so a new site starts afresh, by design; the entry replaced) and 848 s new;
+  headless Chrome 529 s, then 28 s with the kept work; Playwright's Firefox (offline after each Ready) 618 s, then
+  41 s; every output identical to README.md's SHA-1s on every visit, the two links shown, no request but to the
+  site and none after a Ready.
+- The publication: the author's steps in build/m7/opt/m49/publish47.md (the commit, the public catch-up with the tag
+  v0.9.3 and a pre-release, the site's repository; then the live check); the release text
+  build/m7/opt/m49/lead/release093.md. The lines added to the public tree since fa92310: no personal path, name or
+  address (scanned).
+- Not measured: 2P; 0.9.3 on real hardware.

@@ -654,11 +654,23 @@ gfx_tbuf:	ds.b	128+4		; the unpacked block, and room for a long-by-long match's 
 	ifd	GFX_MISSLOG
 ; ---------------------------------------------------------------- the miss log (m2.py --define GFX_MISSLOG; measuring)
 ; M6-5 part 4 (deferred 243): every miss's tile number (d0), flags (d1) and STATUS's VBL low word, the first GFX_MLN
-; of them (gfx_mlog: the entries logged, then 6-byte entries from +8). The harness reads it in the fast block.
+; of them (gfx_mlog: the entries logged; the 6-byte entries at GFX_MLE, their address in gfx_mle). The harness reads it in the fast block.
 	ifd	GFX_OVRLOG
 GFX_MLN		= 40			; fx2 (measuring): the overrun log's room (harness: LP_MLN=40)
 	else
 GFX_MLN		= 60			; session 30: 340 -> 240 (the loader fix), 240 -> 140 (the lift mode), 140 -> 100 (the lift skip, deferred 255): the HAL region 100 -> 60 (lift6, the larger TE cache)
+	endc
+; Session 47 (deferred 262): the entries live in the game work RAM's tail after blit.s's bq_queue ($1C8000 +
+; BQ_QBYTES), not in the resident part (360 bytes of the g set's room); bq_queue's comment says why the tail is
+; free. Inside m1_lockstep.py's BQ_WINDOW; the WRAM class relocates it in the fast profile.
+GFX_MLE		= MAP_WRAM+$9C00
+	ifnd	BQ_INRES
+	ifgt	BQ_QBYTES-$1C00
+	fail	"gfx.s: the miss log's entries overlap blit.s's bq_queue"
+	endc
+	endc
+	ifgt	GFX_MLN*6-$400
+	fail	"gfx.s: the miss log's entries past m1_lockstep.py's BQ_WINDOW"
 	endc
 gfx_decode:
 	move.l	a0,-(sp)
@@ -675,7 +687,8 @@ gfx_mlg:				; d0, a0 free (gfx_miss's start: both set after it)
 	bhs.s	.x
 	addq.w	#1,(a0)
 	mulu	#6,d0
-	lea	8(a0,d0.l),a0
+	lea	GFX_MLE,a0
+	adda.l	d0,a0
 	move.l	gfx_mk(pc),(a0)+
 	move.w	STATUS+$A,(a0)
 .x:	rts
@@ -684,5 +697,6 @@ gfx_mlog:
 	dc.w	0,0			; entries logged, a pad
 gfx_mk:
 	dc.w	0,0			; the last call's d0, d1
-	ds.b	GFX_MLN*6
+gfx_mle:
+	dc.l	GFX_MLE			; the entries' address (harness: build/m7/opt/m49/lead/lp9.py)
 	endc

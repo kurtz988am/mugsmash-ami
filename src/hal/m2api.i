@@ -317,7 +317,13 @@ AL_LP2B		= AL_REC+3*PAL2BANK_SIZE ; 488 l fix 1 (m3s1o2): the last snapshot's ta
 			; <= 16 slots on screen (its state is then a fixed point), 0: none (r_init, overflow)
 AL_LPRES	= AL_LP2B+4	; 492 3 w that snapshot's presence: FG, BG, SPR (bit p: palette p on screen); the fast
 			; path leaves AL_USES and AL_NEW as the last full path left them
+	ifnd	AL_XWOFF
+AL_WIN		= AL_LPRES+8	; 500 2 l deferred 265: this snapshot's counted windows, BG then FG, each x.w, y.w: the snapshot's
+			; scroll with each layer's X as pf_prepare will show it (pf.s pf_xwin); --define AL_XWOFF: none
+AL_SIZE		= AL_WIN+8	; 508
+	else
 AL_SIZE		= AL_LPRES+8	; 500
+	endc
 ; Allocator record (M3 S1 part 5): r_alloc writes it at the end of every snapshot (per set, like the
 ; set's pal2bank: unchanged while its render is cur or prev); r_export copies cur's to EX_ALLOC.
 AR_TAG		= 0			; l the snapshot's tag (RL_TAG): equals cur's ES_TAG in the export

@@ -713,6 +713,195 @@ pf_copy4k:
 	dbf	d7,.c
 	rts
 
+	ifnd	AL_XWOFF
+; ================================================================ pf_xwin
+; deferred 265: the windows the palette allocator counts (r_main.s r_alloc: al_pres, al_layer; al_r3g: al_cmk and its
+; held masks) = the columns pf_prepare will show for this snapshot, which are not always the snapshot's own scroll: the
+; offset layer is shown on the grid layer's cells. BG grid (PFV_LIFT 0): the BG from BGX, the FG from FGX - c,
+; c = (FGX - BGX) & 15 (PFV_FC rounds down). FG grid (PF_XFG's mode for X): the FG from FGX, the BG from FGX + its
+; offset to the nearest cell or to PF_XSUB's step. Without PF_XFG the x-lock shows both s = c px right while PFD_XL
+; is set (XL changes only where c = 0; the first render has s = 0). r_alloc runs before pf_prepare: with PF_XFG this
+; render's mode is asked from pf_prepare's own step (.xgm) and rounding (.xrn), and the step's counts are put back
+; (PFV_RYL is not: the real step writes the same on the same path). PFV_INVAL, not final here, only decides a leave,
+; which needs c = 0, where both modes show the same columns.
+; a0 = r_snap, a1 = AL (MAP_TINDEX + AL_BASE). Sets AL_WIN: BG x.w y.w, FG x.w y.w. Trashes d0-d4/a2/a5.
+pf_xwin:
+	lea	MAP_PFDATA,a5
+	move.l	SN_BGX(a0),AL_WIN(a1)
+	move.l	SN_FGX(a0),AL_WIN+4(a1)
+	ifd	PF_XFG
+	move.l	PFD_XGQ(a5),-(sp)	; the step's counts: XGQ, XGR, XGM, and XC
+	move.b	PFD_XC(a5),-(sp)
+	move.w	PFV_LIFT(a5),d2
+	bsr	pf_prepare\.xgm	; d2 = this render's mode (a dry run)
+	move.w	SN_FGX(a0),d0
+	sub.w	SN_BGX(a0),d0
+	tst.w	d2
+	bne.s	.fg
+	and.w	#15,d0			; BG grid: the FG c px left of its scroll
+	neg.w	d0
+	lea	AL_WIN+4(a1),a2
+	bra.s	.st
+.fg:	neg.w	d0			; FG grid: the BG at its rounded offset from the FG
+	ifd	PF_XSUB
+	move.w	SN_BGY(a0),d3
+	move.w	SN_FGY(a0),d4
+	bsr	pf_prepare\.xrn	; d0 = the offset: the cells and PF_XSUB's px (the stepped PFD_XC read)
+	else
+	addq.w	#8,d0
+	and.w	#$1f0,d0
+	endc
+	lea	AL_WIN(a1),a2
+.st:	add.w	SN_FGX(a0),d0
+	and.w	#511,d0
+	move.w	d0,(a2)
+	move.b	(sp)+,PFD_XC(a5)
+	move.l	(sp)+,PFD_XGQ(a5)
+	else
+	move.w	SN_FGX(a0),d0
+	sub.w	SN_BGX(a0),d0
+	and.w	#15,d0			; c
+	sub.w	d0,AL_WIN+4(a1)		; the FG c px left of its scroll
+	ifnd	PF_XOFF
+	tst.b	PFD_XL(a5)		; the x-lock: both s = c px right
+	beq.s	.st
+	tst.w	PFV_FIRST(a5)
+	bne.s	.st
+	add.w	d0,AL_WIN(a1)
+	add.w	d0,AL_WIN+4(a1)
+.st:
+	endc
+	and.w	#511,AL_WIN(a1)
+	and.w	#511,AL_WIN+4(a1)
+	endc
+	rts
+	endc
+	ifd	AL_XWP
+; pf_xwp (deferred 265, measuring builds only: --define AL_XWP): per render, the columns shown (pf_prepare's own state:
+; the grid layer's X; the offset layer's = that + PFV_FC cells + PFD_XOF's px) against the columns the allocator
+; counted (AL_WIN; AL_XWOFF: the snapshot's scroll). 8 words at MAP_R_STATS + 108: renders; with (FGX - BGX) & 15 <> 0;
+; in FG-grid mode among them; BG, FG: a shown column not counted; BG, FG: a palette (al_pres over the snapshot's VRAM)
+; in the shown window and not in the counted one; layer-renders whose shown and counted column sets differ.
+pf_xwp:	movem.l	d0-d7/a0-a6,-(sp)
+	lea	MAP_R_STATS+108,a3
+	addq.w	#1,(a3)
+	move.w	#$8000,d3		; v265b: this render's record (flags: 15 written, 0 c <> 0, 1 FG-grid)
+	move.w	SN_FGX(a0),d0
+	sub.w	SN_BGX(a0),d0
+	and.w	#15,d0
+	beq.s	.c0
+	addq.w	#1,2(a3)
+	addq.w	#1,d3
+	tst.w	PFV_LIFT(a5)
+	beq.s	.c0
+	addq.w	#1,4(a3)
+	addq.w	#2,d3
+.c0:	move.l	PFV_LOG(a5),d0		; v265b: into the RL record's tail (+104..+125: zero outside R_PHASES builds)
+	bne.s	.rp
+	move.l	#MAP_R_STATS+64-104,d0	; no record: the stats block's free +64..+85
+.rp:	move.l	d0,a1
+	move.w	d3,120(a1)
+	move.w	PFV_FC(a5),122(a1)
+	ifd	PF_XSUB
+	move.w	PFD_XOF(a5),124(a1)
+	endc
+	move.w	SN_BGY(a0),116(a1)
+	move.w	SN_FGY(a0),118(a1)
+	clr.l	112(a1)
+	move.w	SN_BGX(a0),d6
+	tst.w	PFV_LIFT(a5)
+	beq.s	.g
+	move.w	SN_FGX(a0),d6
+.g:
+	ifnd	PF_XOFF
+	add.w	PFD_XS(a5),d6		; the x-lock's shift (0 with PF_XFG)
+	endc
+	move.w	PFV_FC(a5),d7
+	lsl.w	#4,d7
+	add.w	d6,d7
+	ifd	PF_XSUB
+	moveq	#15,d0
+	and.w	PFD_XOF(a5),d0
+	add.w	d0,d7
+	endc
+	and.w	#511,d6			; d6 = the grid layer's shown X, d7 = the offset layer's
+	and.w	#511,d7
+	tst.w	PFV_LIFT(a5)
+	beq.s	.ns
+	exg	d6,d7
+.ns:	move.w	d7,-(sp)		; d6 = BG shown, (sp) = FG shown
+	move.w	d6,104(a1)		; v265b: BG shown, FG shown
+	move.w	d7,108(a1)
+	ifnd	AL_XWOFF
+	move.w	MAP_TINDEX+AL_BASE+AL_WIN,d5
+	else
+	move.w	SN_BGX(a0),d5
+	endc
+	move.w	d5,106(a1)		; v265b: BG counted
+	move.w	SN_BGY(a0),d4
+	move.l	PFV_BGV(a5),a2
+	lea	6(a3),a4
+	lea	10(a3),a6
+	bsr.s	.ly
+	move.w	(sp)+,d6
+	ifnd	AL_XWOFF
+	move.w	MAP_TINDEX+AL_BASE+AL_WIN+4,d5
+	else
+	move.w	SN_FGX(a0),d5
+	endc
+	move.w	d5,110(a1)		; v265b: FG counted
+	move.w	SN_FGY(a0),d4
+	move.l	PFV_FGV(a5),a2
+	lea	8(a3),a4
+	lea	12(a3),a6
+	bsr.s	.ly
+	movem.l	(sp)+,d0-d7/a0-a6
+	rts
+; one layer: d6 = shown X, d5 = counted X, d4 = scroll Y, a2 = VRAM page, a4 / a6 -> its two counters
+.ly:	move.w	d6,d0
+	move.w	d5,d1
+	move.w	d0,d2
+	add.w	#319,d2
+	lsr.w	#4,d2			; shown last column
+	lsr.w	#4,d0			; shown first
+	move.w	d1,d3
+	add.w	#319,d3
+	lsr.w	#4,d3
+	lsr.w	#4,d1			; counted first
+	sub.w	d1,d3			; counted columns - 1
+	sub.w	d1,d0
+	and.w	#31,d0			; shown first, from the counted first
+	sub.w	d1,d2
+	and.w	#31,d2			; shown last, from the counted first
+	cmp.w	d3,d0
+	bhi.s	.lu
+	cmp.w	d3,d2
+	bhi.s	.lu
+	tst.w	d0
+	bne.s	.ld
+	cmp.w	d3,d2
+	beq.s	.lx
+.ld:	addq.w	#1,14(a3)		; counted wider than shown
+.lx:	rts
+.lu:	addq.w	#1,14(a3)
+	addq.w	#1,(a4)			; a shown column not counted
+	movem.l	d4-d6/a3-a6,-(sp)
+	move.w	d6,d3
+	bsr	al_pres			; the shown window's palettes
+	movem.l	(sp),d4-d6/a3-a6
+	move.w	d2,d7
+	move.w	d5,d3
+	bsr	al_pres			; the counted window's
+	movem.l	(sp)+,d4-d6/a3-a6
+	not.w	d2
+	and.w	d7,d2
+	beq.s	.lx
+	addq.w	#1,(a6)			; a palette only in the part not counted
+	suba.l	a3,a6			; v265b: 10 (BG) / 12 (FG) -> the record's +112 / +114: the palettes' mask
+	move.w	d2,102(a1,a6.l)
+	rts
+	endc
+
 ; ================================================================ pf_prepare
 ; a0 = r_snap, a1 = target view (PV_A or PV_B). Plans the render: world X, rebase, window diff,
 ; group 1 (cells into the clean background), the target's copies (group 4, emitted by pf_emit)
@@ -834,13 +1023,18 @@ pf_prepare:
 	; cell) and an X step of the BG shows in the cells' keys (pf_cdiff: the non-opaque cells whose BG tile differs;
 	; no full redraw, no full copies). Left where a full redraw comes anyway (pal2bank) with the layers quiet for 16
 	; renders and aligned in X; and by the first render.
+	ifnd	AL_XWOFF
+	bsr.s	.xgm			; deferred 265: the mode's step is a routine: pf_xwin (the palette allocator's windows)
+	bra	.lset			; asks it first for this snapshot and puts its counts back. Out: d2 = the mode
+.xgm:
+	endc
 	sf	PFD_XGM(a5)
 	tst.w	PFV_FIRST(a5)
 	beq.s	.xg1
 	moveq	#0,d2
 	clr.l	PFD_XGQ(a5)		; XGQ, XGR, XGM
 	clr.b	PFD_XC(a5)
-	bra	.lset
+	bra	.xgx
 .xg1:	move.w	SN_FGX(a0),d0		; the layers' motion against each other since the last render
 	sub.w	SN_BGX(a0),d0
 	move.w	PFV_LFGX(a5),d1
@@ -881,16 +1075,16 @@ pf_prepare:
 .xg3:	tst.w	d2
 	beq.s	.xg5
 	tst.w	PFV_INVAL(a5)		; in FG-grid mode: left only where this render redraws everything anyway
-	beq	.lset
+	beq	.xgx
 	cmp.w	#16,PFD_XGQ(a5)
-	blo	.lset
+	blo	.xgx
 	move.w	SN_FGX(a0),d0
 	sub.w	SN_BGX(a0),d0
 	and.w	#15,d0
-	bne	.lset
+	bne	.xgx
 	moveq	#0,d2
 	clr.b	PFD_XC(a5)
-	bra	.lset
+	bra	.xgx
 .xg5:	cmp.b	#2,PFD_XC(a5)		; enter: an autoscroll under a still FG
 	beq.s	.xgon
 	cmp.b	#2,PFD_XGR(a5)		; enter: a 16-px step of the X offset in a parallax scroll
@@ -902,18 +1096,18 @@ pf_prepare:
 	bne.s	.xgon
 .xgl:	move.l	SN_FGX(a0),d0		; enter: the Y lift's rule (as without PF_XFG)
 	cmp.l	PFV_LFGX(a5),d0
-	bne.s	.lset
+	bne.s	.xgx
 	swap	d0
 	sub.w	SN_BGX(a0),d0
 	and.w	#15,d0
-	bne.s	.lset
+	bne.s	.xgx
 	move.w	SN_BGX(a0),d0
 	and.w	#511,d0
 	cmp.w	PFV_LBGX(a5),d0
-	bne.s	.lset
+	bne.s	.xgx
 	move.w	SN_BGY(a0),d0
 	cmp.w	PFV_LBGY(a5),d0
-	beq.s	.lset
+	beq.s	.xgx
 	ifd	PFRG
 	move.w	#1,PFV_RYL(a5)	; the Y lift's rule: the ring may enter
 	bra.s	.xgo
@@ -924,6 +1118,10 @@ pf_prepare:
 .xgo:
 	endc
 	moveq	#1,d2
+.xgx:
+	ifnd	AL_XWOFF
+	rts
+	endc
 	else
 	tst.w	PFV_FIRST(a5)
 	bne.s	.lno
@@ -1077,6 +1275,11 @@ pf_prepare:
 	move.w	d1,PFV_FDX(a5)
 	neg.w	d0
 	ifd	PF_XSUB
+	ifnd	AL_XWOFF
+	bsr.s	.xrn			; deferred 265: the rounding is a routine (pf_xwin asks it too): d0 = BGX - FGX,
+	bra.s	.fz			; d3 / d4 = the layers' Y. Out: d0 = the offset, d1 = PFD_XOF's value; trashes d2
+.xrn:
+	endc
 	; PF_XSUB (the step in px): the BG scrolling by itself under a still FG (the x-lock's count: 4b's sea) with
 	; the layers aligned in Y: to the nearest step, not the nearest cell; PFD_XOF = 16 + the offset in the cell.
 	move.w	d3,d1
@@ -1101,11 +1304,17 @@ pf_prepare:
 	endc
 	moveq	#15,d1
 	and.w	d0,d1
-	beq.s	.fz
+	beq.s	.fzz
 	or.w	#16,d1
-	bra.s	.fz
+	bra.s	.fzz
 .fq:	addq.w	#8,d0
 	moveq	#0,d1
+	ifnd	AL_XWOFF
+	and.w	#$1f0,d0		; (d0 = the whole offset on both paths, for pf_xwin; .fs masks again)
+.fzz:	rts
+	else
+.fzz:
+	endc
 .fz:	cmp.w	PFD_XOF(a5),d1
 	beq.s	.fs
 	move.w	d1,PFD_XOF(a5)
@@ -1128,6 +1337,9 @@ pf_prepare:
 	move.w	#1,PFV_INVAL(a5)
 .fx:	lsr.w	#4,d0
 	move.w	d0,PFV_FC(a5)
+	ifd	AL_XWP			; deferred 265's measuring probe
+	bsr	pf_xwp
+	endc
 	move.w	d3,d0			; DYF = (offset layer Y - grid layer Y) & 511
 	sub.w	d4,d0
 	and.w	#511,d0

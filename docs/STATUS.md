@@ -1332,4 +1332,18 @@ The author approved the drafts: the site's repository kurtz988am/mugsmash-ami-bu
 text with links under it (rom-disk-builder's new about.links), README.md's link to the page. rom-disk-builder's
 browser test now also checks a published site (--url). The site from this tree, on a loaded machine: Node 1,060 s
 then 85 s, headless Chrome 645 s then 51 s, Firefox 879 s then 36 s, every output identical. Next: the author's
-commits and pushes (build/m7/opt/m48/publish46.md), then the live check.
+commits and pushes (build/m7/opt/m48/publish46.md), then the live check. Published the same day (deferred 293
+DONE): https://kurtz988am.github.io/mugsmash-ami-builder/ (kurtz988am/mugsmash-ami-builder), with the public
+repository's catch-up commit; the live site checked in headless Chrome (583 s, then 36 s) and Firefox (1,158 s on a
+loaded machine, then 53 s), its files identical to the folder's, every output identical.
+Session 47 (2026-12-25, lead alone; m6-design 1.60): decision 157 (the A500 version stays parked: the AGA version's
+feedback first) and decision 158 (262, then 265's fix). The g measuring set's miss log keeps its entries in the game
+work RAM's tail (g's room 56 -> 408 bytes; the other sets byte-identical). The palette allocator counts the columns
+pf_prepare will show (session 38's patch, first built here): on stage 4 no shown column is left uncounted (before:
+up to 616 renders an area); +132 resident bytes; long check m49c1 (205 of 205 dumps equal, 165 of 165 MAME-exact in both profiles; the bench within 1 % of m44c1).
+Session 47 continued (2026-12-25, lead alone; m6-design 1.61): decision 159 (265's probe on the 68060 and in 2P,
+then 0.9.3). On the 68060 the new window leaves no shown column uncounted (the old one: up to 303 renders an
+area); 2P not probed (the in-game P2 bot needs the CEIL build). 0.9.3 (beta) = 0.9.2 + 265's fix: d1 and d2 new
+(d2 only its NOTICE's version), d3 0.9.2's; README.md's SHA-1s; the site from the tree in Node, Chrome (529 s,
+then 28 s) and Firefox (618 s, then 41 s), every output identical. Next: the author's commit and publication
+(build/m7/opt/m49/publish47.md), then the live check.

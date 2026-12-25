@@ -3,7 +3,7 @@
 An unofficial port of the arcade game *Mug Smashers* to the Amiga 1200 and other AGA Amigas: a side-scrolling
 beat 'em up for one or two players, on three floppy disks or installed on a hard drive with WHDLoad.
 
-Version **0.9.2 (beta)**. This repository holds the port's source code and its build tools only. **It contains no
+Version **0.9.3 (beta)**. This repository holds the port's source code and its build tools only. **It contains no
 graphics, sound or code from the arcade game**, and no disk images are published. To get the game, you build the
 disks yourself from your own copy of the arcade ROM set (see [Building](#building)).
 
@@ -66,11 +66,11 @@ playthroughs and are kept as plain numbers: no ROM content. With the same ROM se
 release's; `sha1.txt` should read:
 
 ```
-88b16772ec169f644156d8602d058ea4ce329ee6  MugSmashers_d1.adf
-1a34b27e1cc0cd947757179a12dd1770c3426950  MugSmashers_d2.adf
+b77c5f7ddf7fd4a366b12a3d03037be2a9888291  MugSmashers_d1.adf
+c9cdbb1a067392f2be64620d164398e781bd6f7c  MugSmashers_d2.adf
 d26d5dd5ecbd3b47560fa437baf8435937104ab3  MugSmashers_d3.adf
-908d01f4e4c7903ec54e891c905923b6d2d1f6c6  MugSmashers_inst.adf
-f79cf185ffff38f36cbcee3fb8d6ffd3860463b5  MugSmashers_inst.lha
+7da5678e5dc80deefbd719fbfd464c6e63c10d9a  MugSmashers_inst.adf
+7171d14cde9e1a90971c4de3de6c508609113146  MugSmashers_inst.lha
 ```
 
 Everything the build makes goes into `build/` or the folder you name; none of it is tracked by git. The disks you
