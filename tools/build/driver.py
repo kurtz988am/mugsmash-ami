@@ -188,15 +188,45 @@ def do_ymrender(a):
                              "-o", R + "/build/m5/bin/ymrender"]).returncode)
 
 
+INSTR_IN = ["tools/sound/instr.py", "tools/sound/songs.py", "tools/sound/songm.py", "tools/sound/resample.py",
+            "tools/roms.py", "tools/analysis/sound_patchrender.py", "tools/assets/oki.py", "build/m5/instr_req.json",
+            "build/m5/instr/played.json", "build/sound/patches.json", "build/m5/bin/ymrender",
+            "tools/wasm/SHA256SUMS"]   # session 45: traced; SHA256SUMS = ymrender.wasm (the web builder's stub is empty)
+
+
 def do_instr(a):
-    """instr ARGS: tools/sound/instr.py make SONGS ARGS, SONGS the list in build/m5/instr_req.json (songs.py's)."""
+    """instr ARGS: tools/sound/instr.py make SONGS ARGS, SONGS the list in build/m5/instr_req.json (songs.py's).
+    Session 45 (deferred 293): the rates' folders are kept in build/stepcache (tools/build/stepcache.py) by the content
+    of what instr reads (INSTR_IN, traced), the sound CPU's ROM, the arguments and the INSTR_ / M5_ switches."""
     with open("build/m5/instr_req.json") as f:
         songs = ",".join(json.load(f)["songs"])
     p = "tools/sound/instr.py"
-    sys.argv = [p, "make", songs, *a]
     sys.path.insert(0, os.path.dirname(os.path.abspath(p)))
     print("songs " + songs, flush=True)
-    runpy.run_path(p, run_name="__main__")
+
+    def build():
+        sys.argv = [p, "make", songs, *a]
+        try:
+            runpy.run_path(p, run_name="__main__")
+        except SystemExit as e:             # instr.py ends with sys.exit(main()): 0 / None is a success
+            if e.code not in (None, 0):
+                raise
+    try:
+        rates = [str(int(float(r))) for r in a[0].split(",")] if a and not a[0].startswith("-") else []
+    except ValueError:
+        rates = []
+    if not rates or "0" in rates or "--rate" in a:      # --rate auto writes build/m5/instr/auto
+        return build()
+    import hashlib
+    import instr
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import stepcache
+    outs = [os.path.relpath(os.path.join(os.environ.get("INSTR_DIR", "build/m5/instr"), r), str(stepcache.ROOT))
+            for r in rates]
+    k = stepcache.key("instr", [songs, *a, "z80 " + hashlib.sha1(instr.z80()).hexdigest()],
+                      stepcache.files(INSTR_IN), ("INSTR_", "M5_"))
+    if stepcache.run("instr", k, outs, build):
+        print("instr: kept (build/stepcache/instr_%s)" % k[:20], flush=True)
 
 
 def vasm(args):

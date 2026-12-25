@@ -21,6 +21,7 @@ VASM = BIN / "vasmm68k_mot"
 ZX0 = BIN / "zx0"
 ZX0_SRC = ROOT / "tools/src-ext/unzx0_68000"
 PNG = ROOT / "art/loading.png"
+CACHE = ROOT / "build/diskset_cache"     # session 45: kept between visits by the web builder (tools/web/site.py PERSIST)
 COP_NOP = 0x01FE0000          # a copper MOVE to NO-OP ($1FE)
 COP_END = 0xFFFFFFFE
 BAR_RGB = (255, 255, 255)     # load.s: the band's bar colour ($0FFF); the ring black
@@ -135,6 +136,27 @@ def area(png: Path = PNG) -> bytes:
     return raw
 
 
+def zx0(raw: bytes) -> bytes:
+    """raw -> tools/bin/zx0 -f's output, kept in CACHE by the SHA-1 of the options, zx0's own bytes and the raw bytes
+    (session 45, deferred 293: the pack took 77 s of a second build in the web builder). Packed in files of its own and
+    published by a rename, as diskset.py's shrink()."""
+    import hashlib, os
+    sums = ROOT / "tools/wasm/SHA256SUMS"         # zx0.wasm's identity: in the web builder tools/bin/zx0 is an empty stub
+    h = hashlib.sha1(b"zx0 -f\0" + ZX0.read_bytes() + b"\0" + (sums.read_bytes() if sums.is_file() else b"") + b"\0"
+                     + raw).hexdigest()
+    p = CACHE / f"lpic_{h}.zx0"
+    if not p.is_file():
+        CACHE.mkdir(parents=True, exist_ok=True)
+        i, o = (CACHE / f"lpic_{h}.{os.getpid()}-{os.urandom(3).hex()}.{x}" for x in ("raw", "zx0"))
+        i.write_bytes(raw)
+        try:
+            subprocess.run([str(ZX0), "-f", str(i), str(o)], check=True, capture_output=True)
+        finally:
+            i.unlink(missing_ok=True)
+        o.replace(p)
+    return p.read_bytes()
+
+
 def build(out: Path, png: Path = PNG, pack=None) -> dict:
     """pack: raw -> ZX0 (format v2) bytes, else tools/bin/zx0 here (session 36, deferred 289: ZX0 replaced Shrinkler,
     whose unpack before the picture took 2-4 s in PUAE and about 18 s on a TF1260)."""
@@ -142,8 +164,7 @@ def build(out: Path, png: Path = PNG, pack=None) -> dict:
     with tempfile.TemporaryDirectory() as t:
         t = Path(t)
         if pack is None:
-            (t / "lpic.raw").write_bytes(raw)
-            subprocess.run([str(ZX0), "-f", str(t / "lpic.raw"), str(t / "lpic.zx0")], check=True, capture_output=True)
+            (t / "lpic.zx0").write_bytes(zx0(raw))
         else:
             (t / "lpic.zx0").write_bytes(pack(raw))
         packed = (t / "lpic.zx0").stat().st_size

@@ -1309,3 +1309,27 @@ Session 42 part 3 (2026-12-24, lead alone; m6-design 1.53): rom-disk-builder's p
 Session 43 (2026-12-24, lead alone; m6-design 1.54): Mug Smashers' recipe (deferred 293). tools/web/site.py writes the recipe from the tree (the set's 15 files from tools/roms.py, driver.py's prepare and release steps without ymrender's native compile, the three WebAssembly tools, stubs at the native tools' paths, numpy and Pillow, the outputs with README.md's SHA-1s, the tracked files but docs/ with the 68000 unpackers' sources) and builds rom-disk-builder's site from it. rom-disk-builder gained serial pools, /tmp for the tools, tree.files, --wheels, the page's progress (bytes loaded, vasm's compile, each step's tool calls, the time left), tests/run_site.mjs and test_browser.mjs --watch. The first Node run found the install floppy's game icon machine-dependent (tools/build/whdicons.py's median cut used numpy's unstable default sort): a stable sort now, the install floppy 591762de..., the game disks unchanged. The install is also written as a plain LhA archive, OUT/MugSmashers_inst.lha (19688881...), by the release and the site (the author). Proof: a native release (disks 1-3 = s59, the archive = the floppy's), the site in Node (1,705 s) and in headless Chrome 159 (Ready 22.8 s, the build 1,447 s): all five outputs identical, no request but to the site.
 
 Session 44 (2026-12-24, lead alone; decision 156, m6-design 1.55): version 0.9.2 (beta), after session 43's fix of the install icon's sort (NOTICE, README.md, src/whd/README, the WHDLoad splash). The release set build/m7/opt/m46/r61: disks 1 and 3 unchanged, disk 2 1a34b27e... (NOTICE), the install floppy 908d01f4..., its LhA archive f79cf185...; README.md's SHA-1s.
+
+The web builder's worker pool (m6-design 1.56): rom-disk-builder runs a pool's calls to the tools a recipe marks
+`pool` in parallel workers (the step in passes; no SharedArrayBuffer); tools/web/site.py marks Shrinkler and ZX0,
+diskset.py's shrink() removes its temporary input in a `finally`. Mug Smashers' release through the site with 5
+workers, every output identical to 0.9.2's: Node 1,078 s (was 1,705 s), headless Chrome 705 s (was 1,447 s), on a
+machine loaded by other work.
+
+The build's work kept between visits and Firefox on the site (m6-design 1.57): rom-disk-builder's recipe field
+`persist`; tools/web/site.py keeps diskset's and m2's caches. Every output identical to 0.9.2's on every run; a
+second build with the kept work: Node 264 s (the first 949 s), headless Chrome 368 s (908 s), Firefox 162 478 s
+(896 s). Short of the 1-2 min EST.: the sound chain and the loading picture's ZX0 run again, and the sound
+layout's blobs are rebuilt (their cache key changes with every build in the browser: the open question).
+Session 45 (2026-12-25, lead + two agents; m6-design 1.58): a second build's own work kept by content (deferred
+293). songm's channel renders (its key now by the events' content, not their mtime: the sound layout's key no longer
+changes between builds), instr's samples (tools/build/stepcache.py, new) and the loading picture's ZX0 pack are kept,
+also in the web builder's browser storage. Native release: README.md's SHA-1s. Through the site: a second build 62 s
+in Node (264 s before) and 38 s in headless Chrome (368 s), every output identical, the kept work the same on the
+third visit. The publication next: GitHub Pages from a site-only repository (the author's choice).
+Session 46 (2026-12-25, lead alone; m6-design 1.59): the web disk builder's publication prepared (deferred 293).
+The author approved the drafts: the site's repository kurtz988am/mugsmash-ami-builder on GitHub Pages, the page's
+text with links under it (rom-disk-builder's new about.links), README.md's link to the page. rom-disk-builder's
+browser test now also checks a published site (--url). The site from this tree, on a loaded machine: Node 1,060 s
+then 85 s, headless Chrome 645 s then 51 s, Firefox 879 s then 36 s, every output identical. Next: the author's
+commits and pushes (build/m7/opt/m48/publish46.md), then the live check.

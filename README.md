@@ -31,6 +31,9 @@ briefly appear in the wrong colours.
 
 ## Building
 
+**In your browser:** https://kurtz988am.github.io/mugsmash-ami-builder/ builds the same disks from your ROM set
+with nothing to install (rom-disk-builder; Chrome or Firefox; the first build about 15 minutes).
+
 The build runs on macOS (tested: macOS 26 on Intel) or Linux (the code paths exist, not tested). It needs:
 
 - Python 3 (tested with 3.14 and 3.15) with the packages in `tools/requirements.txt`, in a virtual environment at

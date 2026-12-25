@@ -107,7 +107,26 @@ PERC_CENTROID = 2000.0  # Hz: ... and is brighter than this is percussion: ranke
 LEAD_MIN = 0.20        # lead / bass candidates: >= this fraction of the top non-percussion weight
 AUD = {}               # id(note) -> audible ticks
 CHINFO = {}            # ch -> (decay s, centroid Hz)
-CHR_VERSION = 1
+CHR_VERSION = 2        # session 45: the key by content (1: the events file's mtime)
+# session 45 (deferred 293): what a channel's render and measure read besides the events (traced: this file, instr.py
+# and what they import, the patches, ymrender), with the sound CPU's ROM and the M5_ switches, by content
+CHR_IN = ["tools/sound/songm.py", "tools/sound/instr.py", "tools/roms.py", "tools/analysis/sound_patchrender.py",
+          "tools/assets/oki.py", "build/sound/patches.json", "build/m5/bin/ymrender",
+          "tools/wasm/SHA256SUMS"]   # ymrender.wasm's identity: in the web builder build/m5/bin/ymrender is an empty stub
+_RKEY = []
+
+
+def render_key():
+    if not _RKEY:
+        import hashlib
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import instr
+        h = hashlib.sha1(json.dumps(sorted((k, v) for k, v in os.environ.items() if k.startswith("M5_"))).encode())
+        for f in CHR_IN:
+            p = os.path.join(ROOT, f)
+            h.update(f.encode() + b"\0" + (open(p, "rb").read() if os.path.isfile(p) else b"\0missing\0") + b"\0")
+        _RKEY.append(h.update(instr.z80()) or h.hexdigest())
+    return _RKEY[0]
 
 
 def chan_measure(cmd, d, ch, ns):
@@ -156,17 +175,30 @@ def chan_measure(cmd, d, ch, ns):
 
 
 def audible(cmd, d, chans):
-    """fills AUD and CHINFO; cache build/m5/chanrend/<cmd>.json (keyed by the events file's mtime)."""
+    """fills AUD and CHINFO; writes build/m5/chanrend/<cmd>.json. Session 45 (deferred 293): the renders are kept in
+    build/stepcache by the content of the events file and of what render_key() names (the web builder keeps that folder
+    between visits); chanrend/<cmd>.json is written on every run (s10port.py changes 10.json after this step)."""
+    import hashlib
     AUD.clear(); CHINFO.clear()
     src = os.path.join(EVD, "cmd_%02x.json" % cmd); cf = os.path.join(CHR, "%02x.json" % cmd)
-    key = [CHR_VERSION, os.path.getmtime(src), {str(c): len(ns) for c, ns in chans.items()}]
-    c = json.load(open(cf)) if os.path.exists(cf) else None
+    with open(src, "rb") as f:
+        key = [CHR_VERSION, hashlib.sha1(f.read()).hexdigest(), render_key(), {str(c): len(ns) for c, ns in chans.items()}]
+    kc = os.path.join(ROOT, "build", "stepcache", "chanrend_%02x_%s.json"
+                      % (cmd, hashlib.sha1(json.dumps(key).encode()).hexdigest()[:20]))
+    c = json.load(open(kc)) if os.path.exists(kc) else None
     if not c or c.get("key") != key:
         c = {"key": key, "ch": {}}
         for ch, ns in sorted(chans.items()):
             dec, cen, aud = chan_measure(cmd, d, ch, ns)
             c["ch"][str(ch)] = {"decay": dec, "centroid": cen, "aud": aud}
-        os.makedirs(CHR, exist_ok=True); json.dump(c, open(cf, "w"))
+        os.makedirs(os.path.dirname(kc), exist_ok=True)
+        t = "%s.%d-%s" % (kc, os.getpid(), os.urandom(3).hex())
+        with open(t, "w") as f:
+            json.dump(c, f)
+        os.replace(t, kc)                       # published by a rename: builds side by side see whole files
+    os.makedirs(CHR, exist_ok=True)
+    with open(cf, "w") as f:
+        json.dump(c, f)
     for ch, ns in chans.items():
         r = c["ch"][str(ch)]
         CHINFO[ch] = (r["decay"], r["centroid"])

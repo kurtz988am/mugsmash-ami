@@ -29,8 +29,17 @@ session prompts ("my", "I" = the user).
   in Node and headless Chrome, every output identical; the install icon's sort made stable (the floppy's SHA-1
   had depended on the machine); the install as a plain LhA archive too; progress in the page (m6-design 1.54).
 - Session 44: the release is "Mug Smashers AGA" 0.9.2 (beta) (decision 156), the set build/m7/opt/m46/r61
-  (disk 2, the install floppy and its LhA archive new; disks 1 and 3 as 0.9.1's).
-- Next: 293 (a worker pool for the packing; the build's caches kept between visits; the site's publication).
+  (disk 2, the install floppy and its LhA archive new; disks 1 and 3 as 0.9.1's). 293's worker pool built in
+  rom-disk-builder (Shrinkler's calls in parallel workers; Chrome 705 s against 1,447 s on a loaded machine;
+  m6-design 1.56). 293's caches kept between visits (the recipe's `persist`: diskset's and m2's caches): a second
+  visit 368 s in Chrome (the first 908 s) and 264 s in Node; Firefox 162 on the site, 896 s then 478 s; every
+  output identical (m6-design 1.57). 293's second build by content (songm's renders, instr's samples and the
+  loading picture's ZX0 kept; tools/build/stepcache.py): Node 62 s, Chrome 38 s, every output identical
+  (m6-design 1.58). 293's publication prepared: the author's review applied (the page's text with links under it,
+  README.md's link to the page), rom-disk-builder's about.links and a browser test of a published site (--url); the
+  site from the tree in Node, Chrome and Firefox, every output identical (m6-design 1.59).
+- Next: 293's publication (the author's steps, build/m7/opt/m48/publish46.md: the commits, the public repository's
+  catch-up commit, the site's repository kurtz988am/mugsmash-ami-builder and Pages), then the live check (m6-design 1.59).
 - Measured, not built (earlier rounds): 269 (c) (the rats' and chickens' pinned tiles), 284's pick-ups kept (decision 133).
 - Open loose ends: 262 (a room watch: g 56 B free), 265 (measured; no fix now: the author).
 - After the release: the A500 version (decision 132: parked until the repository is public and a first release is made;

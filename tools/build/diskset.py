@@ -277,10 +277,12 @@ def shrink(raw: bytes, cache: Path) -> tuple[bytes, bool]:
         # no reader sees a half-written file, and equal data gives equal files, whoever comes last.
         i, o, k = (cache / f"{h}.{os.getpid()}-{os.urandom(3).hex()}.{x}" for x in ("raw", "shr", "ok"))
         i.write_bytes(raw)
-        r = subprocess.run([str(BIN / "shrinkler"), *SHR, str(i), str(o)], capture_output=True, text=True)
+        try:            # (also when the call does not return: in the web builder a pooled call first stops the step)
+            r = subprocess.run([str(BIN / "shrinkler"), *SHR, str(i), str(o)], capture_output=True, text=True)
+        finally:
+            i.unlink(missing_ok=True)
         good = r.returncode == 0 and "verif" in (r.stdout + r.stderr).lower()
         k.write_text("1" if good else (r.stdout + r.stderr)[-400:])
-        i.unlink(missing_ok=True)
         if o.exists():
             o.replace(p)
         k.replace(ok)

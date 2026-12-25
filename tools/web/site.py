@@ -16,6 +16,9 @@ writes the builder's recipe (rom-disk-builder's docs/recipe.md) from this tree:
   - packages: numpy and Pillow (Pyodide's builds);
   - outputs: the three game disks, the install floppy and its archive alone (LhA), with README.md's SHA-1s;
   - each step's weight (its share of the progress bar) and tool calls (its own progress): WEB, measured;
+  - persist: the build's own caches, which the page keeps in the visitor's browser after a build and puts back
+    before the next (diskset.py's packs and sound blobs, lpic.py's ZX0 pack, m2.py's packs: content-addressed, by
+    their data's SHA-1; build/stepcache: songm.py's channel renders and instr.py's samples, by their inputs' contents);
   - tree: the tracked files but docs/ (git ls-files), and the two 68000 unpackers' sources the program's assembly
     includes (tools/src-ext, tools/setup.sh packers);
   - licence_files: LICENSE, NOTICE and the licence texts of the third-party code in the tree.
@@ -41,6 +44,9 @@ import roms                                         # noqa: E402  (tools/roms.py
 OUT = "out"                                         # the release's folder in the site's tree
 PACKAGES = ["numpy", "pillow"]
 STUBS = ["tools/bin/vasmm68k_mot", "tools/bin/shrinkler", "tools/bin/zx0", "build/m5/bin/ymrender"]
+PERSIST = ["build/diskset_cache", "build/m2/cache",   # the caches kept between visits (diskset.py shrink() / sndlay /
+           "build/stepcache"]   # lpic.py zx0(), m2.py shrink(), songm.py audible() and driver.py do instr: stepcache.py)
+POOL = {"shrinkler", "zx0"}   # the tools whose calls in a pool run in the page's workers (each reads and writes only the files it is given)
 TOOLS = {   # name: (what, licence, source, the licence text's path)
     "shrinkler": ("Shrinkler, Aske Simon Christensen's packer", "its own licence (use, copy and distribute)",
                   "https://github.com/askeksa/Shrinkler", "tools/src-ext/shrinkler/LICENSE.txt"),
@@ -59,9 +65,10 @@ DISKS = {"MugSmashers_d1.adf": "game disk 1 of 3", "MugSmashers_d2.adf": "game d
          "MugSmashers_inst.lha": "the same install as a plain LhA archive (for a hard drive or an emulator's folder)"}
 # each step's seconds and tool calls in the browser's build (session 43: the release built through the site in Node,
 # one tool call at a time; build/m7/opt/m45): the progress bar's weights (natively, driver.py's, the packing runs in
-# parallel) and each step's own progress; a step not listed: 1 s, no calls counted
+# parallel) and each step's own progress; a step not listed: 1 s, no calls counted. diskset's from session 44's
+# build with the page's worker pool (Node, 5 workers: 752 s on a machine loaded about 1.4x; about 540 s unloaded)
 WEB = {"songc": (2, 0), "songm": (48, 133), "instr": (50, 585), "s10port": (1, 1), "roles": (1, 0), "m2": (61, 6),
-       "diskset": (1383, 101), "verify": (3, 0), "whd_m0": (1, 4), "whd_m2": (1, 4), "whd_inst": (12, 0)}
+       "diskset": (540, 101), "verify": (3, 0), "whd_m0": (1, 4), "whd_m2": (1, 4), "whd_inst": (12, 0)}
 REGIONS = {"maincpu": "the main program (68000)", "audiocpu": "the sound program (Z80)", "oki": "the samples",
            "sprites": "the sprites", "bgtiles": "the background tiles"}
 
@@ -74,11 +81,17 @@ def about():
     first = open(os.path.join(ROOT, "NOTICE")).readline().strip()
     m = re.match(r"(.+?) (\d+\.\d+\.\d+.*)$", first) or die("NOTICE's first line: no name and version")
     return {"name": m.group(1), "version": m.group(2), "licence": "GPL-3.0-or-later",
-            "text": "An unofficial port of the arcade game Mug Smashers to the Amiga 1200 and other AGA Amigas. "
-                    "This page builds its three game disks and its WHDLoad install floppy from your own copy of "
-                    "the arcade's ROM set (MAME's mugsmash: 15 files, loose or in a zip archive), here in your "
-                    "browser: your files are not sent anywhere. With the right files the disks are identical to "
-                    "the release's. This project is not affiliated with or endorsed by the owners of Mug Smashers."}
+            "text": "An unofficial port of the arcade game Mug Smashers to the Amiga 1200 and other AGA Amigas "
+                    "with at least 1 MB of fast RAM. This page builds the port's three game disks, its WHDLoad "
+                    "install floppy and the same install as an LhA archive from your own copy of the arcade's "
+                    "ROM set (MAME's mugsmash: 15 files, loose or in a zip archive), here in your browser: your "
+                    "files are not sent anywhere. With the right files the disks are identical to the release's. "
+                    "The first build takes about 15 minutes on a recent computer; the page keeps its work in your "
+                    "browser, so a later build takes about a minute. Tested in Chrome and Firefox. This project "
+                    "is not affiliated with or endorsed by the owners of Mug Smashers.",
+            "links": [{"text": "The port's source", "url": "https://github.com/kurtz988am/mugsmash-ami"},
+                      {"text": "The page's builder, rom-disk-builder",
+                       "url": "https://github.com/kurtz988am/rom-disk-builder"}]}
 
 
 def inputs():
@@ -112,7 +125,7 @@ def outputs():
 
 def tools():
     sums = dict(reversed(x.split()) for x in open(os.path.join(ROOT, "tools/wasm/SHA256SUMS")).read().splitlines() if x)
-    return {n: {"sha256": sums[n + ".wasm"], "what": w, "licence": lic, "source": src}
+    return {n: {"sha256": sums[n + ".wasm"], "what": w, "licence": lic, "source": src, **({"pool": True} if n in POOL else {})}
             for n, (w, lic, src, _) in TOOLS.items()}
 
 
@@ -127,8 +140,8 @@ def tree():
 
 def recipe():
     return {"about": about(), "inputs": inputs(), "packages": PACKAGES, "vasm_name": "vasmm68k_mot",
-            "tools": tools(), "stubs": STUBS, "steps": steps(), "outputs": outputs(), "tree": tree(),
-            "licence_files": LICENCES}
+            "tools": tools(), "stubs": STUBS, "steps": steps(), "outputs": outputs(), "persist": PERSIST,
+            "tree": tree(), "licence_files": LICENCES}
 
 
 def write_recipe(path):

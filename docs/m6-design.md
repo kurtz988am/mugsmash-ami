@@ -1997,3 +1997,111 @@ Unattended, lead alone (the queue of 2026-12-18; hw25 all ok).
   (88b16772..., d26d5dd5...); disk 2 1a34b27e... (NOTICE only); the install floppy 908d01f4... and its LhA archive
   f79cf185... (the README and the splash). README.md's SHA-1 list updated.
 - The personal path in 1.52 (decision 155's folder) is now relative.
+
+### 1.56 Session 44: the web builder's worker pool (2026-12-24; MEASURED unless EST.)
+
+- **The design** (deferred 293's step 1): Python in Pyodide runs in one thread and cannot wait for a worker without
+  SharedArrayBuffer (cross-origin isolation, which the hosts would have to allow), so a step whose pool calls a tool
+  the recipe marks `pool` runs in passes: rom-disk-builder's shim hands each such call (its command line and input
+  files) to the engine and stops the step; the engine runs the calls in parallel workers (shell/pool.mjs: Web
+  Workers, worker threads in Node; each call in a fresh instance on an in-memory file system; the workers' script
+  carries the code, nothing fetched after Ready) and runs the step again, whose calls take their results from a memo
+  keyed by the tool, its arguments and its input files' SHA-1s (diskset's temporary names do not matter).
+- **Here**: tools/web/site.py marks Shrinkler and ZX0 `pool`; tools/build/diskset.py's shrink() removes its
+  temporary input in a `finally` (a stopped step leaves no stray file; native output unchanged).
+- **Proof** (the machine loaded by another session's work: load average 10-21, the CPU's speed limit 60-66 %):
+  rom-disk-builder's sample with a pooled step (4 ZX0 calls) equal to native; Mug Smashers' release through the
+  site with 5 workers, every output identical to 0.9.2's: Node 1,078 s (session 43: 1,705 s; diskset 752 s against
+  1,476 s: the 98 Shrinkler calls 3,094 s of CPU, each about 2.1x slower than alone, spread over about 4.1
+  workers), headless Chrome 159 705 s (session 43: 1,447 s), Ready in 26.0 s, no request but to the site and
+  none after Ready. EST. unloaded: the build 8-10 min.
+- **Next** (deferred 293): the build's caches kept between visits; Firefox on this site; the site's publication.
+
+### 1.57 Session 44: the build's work kept between visits, Firefox on the site (2026-12-24; MEASURED unless EST.)
+
+- **The design** (deferred 293's step 2): a recipe's `persist` names folders of the tree that hold the build's own
+  caches. After a build whose every output has the recipe's SHA-1, rom-disk-builder keeps their files in the
+  visitor's browser (the Cache API under the site's origin: one zip for the site, written and read in the browser,
+  nothing sent) and puts them back into the tree before the next build. The zip's key is the site's manifest.json
+  and the inputs' SHA-1s, so a new site, or other files, start afresh. The page's box "Keep the build's own work in
+  this browser" (ticked by default), unticked, uses none, keeps none and drops what was kept.
+- **Here**: tools/web/site.py's recipe gives `persist` build/diskset_cache (diskset.py's Shrinkler packs and the
+  sound layout's blobs) and build/m2/cache (m2.py's packs), all keyed by their data's SHA-1.
+- **Proof** (the machine loaded by other work: load average 4-17): Mug Smashers' release through the site with 5
+  workers, every output identical to 0.9.2's on every run. Node: 949 s, then 264 s with the kept work (208 files,
+  3.3 MB; no Shrinkler call; m2 1.1 s against 93.8 s, diskset 86 s against 608 s). Headless Chrome 159: 908 s,
+  then 368 s (Ready 34.3 s, then 4.6 s with vasm from the browser's storage). Playwright's Firefox 162 (deferred
+  293's Firefox on this site): 896 s, then 478 s (Ready 22.8 s, then 5.6 s), offline after each Ready. No request
+  but to the site and none after a Ready; the lock's probe refused.
+- **Short of the EST.** (1-2 min): what a second build still does is the sound chain (songm 66 s and instr 55 s
+  in Node: ymrender's 719 calls), the loading picture's ZX0 pack (lpic.py in diskset: 77 s, not cached) and the
+  sound layout's blobs, rebuilt. sndlay.py's cache key hashes build/m5/chanrend/*.json, whose own key holds the
+  events file's mtime (songm.py), so it changes with every build in the browser (natively, prepare runs once). The
+  outputs are not affected, but the kept work grows by 1.7 MB a visit (the old blobs stay: 218 files, 5.0 MB after
+  the second). Open, for the author: that key by content, and caches for the rest (EST. a second build 2-3 min).
+### 1.58 Session 45: a second build's own work kept by content (2026-12-25; MEASURED unless EST.)
+- **Measured first** (a scratch copy, two native prepare runs, a Python audit hook tracing each step's file opens,
+  listings and launches: build/m7/opt/m47/meas): songm (50 s) and instr (56 s) ran all their ymrender calls (133,
+  585) on every prepare, natively too: the events are rewritten each time and songm's key held their mtime.
+  sndlay.py's key differed between the two runs by 15 of its 285 files, all build/m5/chanrend/*.json (their key
+  field): songm's key by content is the whole fix, sndlay.py is unchanged. s10port.py rewrites chanrend/10.json and
+  two files of instr/8363 after instr.
+- **songm.py** (CHR_VERSION 2): a song's channel renders kept in build/stepcache/chanrend_<cmd>_<hash>.json, keyed by
+  the events file's SHA-1, render_key() (CHR_IN: songm.py, instr.py, roms.py, sound_patchrender.py, oki.py,
+  patches.json, ymrender, tools/wasm/SHA256SUMS; the M5_ switches; the sound CPU's ROM) and the channels' note counts;
+  chanrend/<cmd>.json is written on every run (s10port's change then applies to a fresh file). The chanrend files'
+  key field changes once; build/m5/manifest.json (romguard's list) follows; no disk reads either.
+- **tools/build/stepcache.py** (new): a step's outputs kept by the SHA-1 of its name, arguments, environment switches
+  (by prefix) and every file it reads; the outputs are the files of the named folders that the run wrote (by time);
+  an entry is published by a rename; one build at a time in one tree. driver.py's do_instr keeps instr's rate
+  folders by it (INSTR_IN, traced: instr.py, songs.py, songm.py, resample.py, roms.py, sound_patchrender.py, oki.py,
+  instr_req.json, played.json, patches.json, ymrender, SHA256SUMS; the sound CPU's ROM; the INSTR_ / M5_ switches);
+  instr.py ends with sys.exit(main()), so do_instr takes a 0 exit as success (the first try stored nothing); `--rate`
+  runs are not kept. After a hit in a fresh tree build/m5/instr/work holds no renders (no step reads them).
+- **lpic.py** zx0(): the loading picture's pack kept in build/diskset_cache by the options, zx0's bytes, SHA256SUMS and
+  the raw bytes (published as diskset.py's shrink()). **site.py**: PERSIST + build/stepcache. In the page a native
+  tool is an empty stub: the keys hold tools/wasm/SHA256SUMS for the WebAssembly builds (rom-disk-builder's
+  docs/recipe.md now says so for every recipe).
+- **Review** (one agent, stopped by its guard at 3.1M with its findings in: build/m7/opt/m47/rev/rev_result.json):
+  the SystemExit, the stubs' identity, an entry taking leftovers, `--rate`: fixed; manifest.json after a hit and two
+  builds in one tree: documented. Checked sound: songm's notes depend on the events and songm.py only; a hit writes
+  the same bytes as a miss; render_key's memo; s10port's interplay.
+- **Proof**: the patched chain twice in a scratch copy: the second prepare 15.9 s (the first 171 s), no ymrender call
+  in songm or instr, sndlay's key unchanged, the 798 files identical to the first run's and to the unpatched tree's
+  but the 18 chanrend files' key field and manifest.json. Native, the working tree: tools/prepare.sh and
+  tools/build/release.sh twice (r66 cold, r67 kept): README.md's five SHA-1s both times (the warm release's diskset
+  2 s). The site (build/m7/opt/m47/site5; tree.zip 311 files): Node, 5 workers: 900 s, then 62 s and 64 s with the
+  kept work (816 files, 4.7 MB; the third visit's the same files as the second's, the page: "kept: unchanged"; one
+  ymrender call, s10port's; no ZX0); headless Chrome 159: 795 s, then 38 s and 37 s (Ready 3.4 s); every output
+  identical on every visit; no request but to the site, none after a Ready. A first site failed at instr: the new
+  stepcache.py was untracked and the site's tree is `git ls-files` (proof4 built it from a scratch index; the author
+  adds the file). What a second build still runs: Ready (25-26 s in Node), whd_inst (13-18 s), diskset 3.7 s.
+- **Next** (deferred 293): the site's publication. The author's choices (2026-12-25): GitHub Pages (itch.io's frame
+  is cross-site: Safari's kept work, .mjs unconfirmed; build/m7/opt/m47/host/host_facts.json), a new site-only
+  repository, the texts drafted and reviewed first (build/m7/opt/m47/publish45.md), the public repository's catch-up
+  commit with the site.
+
+### 1.59 Session 46: the web disk builder's publication prepared (2026-12-25; MEASURED unless EST.)
+- **The author's review** (build/m7/opt/m47/publish45.md): the site's repository kurtz988am/mugsmash-ami-builder on
+  GitHub Pages (https://kurtz988am.github.io/mugsmash-ami-builder/); the page's text with links under it; both README
+  lines as drafted; rom-disk-builder is public and linked.
+- **tools/web/site.py** about(): the text names the 1 MB of fast RAM, the install's LhA archive, the first build's time
+  (about 15 minutes) and a later one's (about a minute), the browsers tested; `links`: the port's source and
+  rom-disk-builder. **README.md**: "In your browser" at the top of Building.
+- **rom-disk-builder**: the recipe's about takes `links` ([{text, url}], https:// only: make_site.py refuses others,
+  the page skips them), shown under the text (shell/app.js, index.html, docs/recipe.md; the sample recipe has one).
+  tests/test_browser.mjs checks the links shown and takes `--url URL`: the site as published, SITE's files (not its
+  dot files) first fetched from URL and compared by SHA-1, no server, "served" = the responses from URL as the
+  browser got them. Proved on the sample: Node, Chrome and Firefox (2 visits); --url against a local server (44
+  files identical, the same 58 responses as served from SITE; a changed file fails); make_site.py refuses an
+  http:// link and writes nothing.
+- **Proof** (build/m7/opt/m48: the site from the working tree, 74 files, 93 MB, tree.zip 311 files; 5 workers; the
+  machine loaded by other work, load average 7-16): Node 1,060 s, then 85 s with the kept work (816 files, 4.96 MB);
+  headless Chrome: Ready 31 s, the build 645 s, then Ready 4.5 s and 51 s; Playwright's Firefox (offline after each
+  Ready): Ready 49 s, the build 879 s, then Ready 3.0 s and 36 s. Every output identical to the recipe's (README.md's
+  SHA-1s) on every visit, the two links shown, no request but to the site and none after a Ready.
+- **Next**: the author's steps (build/m7/opt/m48/publish46.md): the commits; the public repository's catch-up commit
+  (its tree = this commit's: 0.9.2's + 10 files, no personal path or address in their added lines; no tag: the disks
+  are 0.9.2's); the site rebuilt from that commit and compared with the proved one; the site's repository (the site,
+  an empty .nojekyll, README.md naming both commits); Pages; then the live check (test_browser --url, Chrome and
+  Firefox).
