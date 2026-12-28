@@ -3,6 +3,10 @@
 An unofficial port of the arcade game *Mug Smashers* to the Amiga 1200 and other AGA Amigas: a side-scrolling
 beat 'em up for one or two players, on three floppy disks or installed on a hard drive with WHDLoad.
 
+```
+TL;DR for those who don't feel confident setting up a toolchain to build this game: just head to [this webpage](https://kurtz988am.github.io/mugsmash-ami-builder/) and drop your MAME ROMs in it (they do not get uploaded) to build your Amiga game.
+```
+
 Version **0.9.3 (beta)**. This repository holds the port's source code and its build tools only. **It contains no
 graphics, sound or code from the arcade game**, and no disk images are published. To get the game, you build the
 disks yourself from your own copy of the arcade ROM set (see [Building](#building)).
